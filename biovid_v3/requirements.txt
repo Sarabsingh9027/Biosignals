@@ -1,0 +1,16 @@
+numpy>=1.24
+scipy>=1.10
+pandas>=2.0
+scikit-learn>=1.3
+lightgbm>=4.0
+xgboost>=2.0
+pyyaml>=6.0
+matplotlib>=3.7
+tqdm>=4.65
+opencv-python>=4.8
+mediapipe>=0.10.14
+emotiefflib>=1.0
+timm>=0.9
+pytest>=7.4
+# Install PyTorch separately with the CUDA build matching your GPU:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121

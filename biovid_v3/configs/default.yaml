@@ -1,0 +1,118 @@
+# BioVid PainNet v3 configuration.
+
+paths:
+  signals_root: 'D:\BioVid\BioVid Part A\biosignals_raw\biosignals_raw'
+  video_root: 'D:\BioVid\BioVid Part A\video'
+
+data:
+  n_subjects: 87
+  n_windows_per_subject: 100
+  n_per_class: 20
+  n_classes: 5
+  label_map:
+    BL1: 0
+    PA1: 1
+    PA2: 2
+    PA3: 3
+    PA4: 4
+  class_names: [BL, PA1, PA2, PA3, PA4]
+  fs: 512
+  n_bio_samples: 2816
+  n_video_frames: 138
+  video_fps: 25
+  window_seconds: 5.5
+  bio_columns:
+    eda: gsr
+    ecg: ecg
+    emg: emg_trapezius
+
+physio:
+  filter_order: 4
+  eda_lowpass_hz: 5.0
+  ecg_bandpass_hz: [0.5, 40.0]
+  emg_bandpass_hz: [20.0, 200.0]
+  emg_envelope_lowpass_hz: 10.0
+  baseline_samples: 512          # first 1.0 s
+  eda_deriv_smooth_hz: 2.0
+  norm_clip: 10.0
+  norm_eps: 1.0e-6
+
+video:
+  n_frames: 138
+  sample_frames_extract: 32      # uniformly sampled frames per clip for AffectNet + MediaPipe
+  affectnet_model: enet_b0_8_va_mtl   # EmotiEffLib model (fast, outputs valence/arousal + 8 emotions + 1280-d emb)
+  sigma_floor: 0.25
+  norm_clip: 6.0
+  baseline_frames: 25            # first 1.0 s at 138 frames
+
+model:
+  d: 64
+  heads: 4
+  ffn_hidden: 128
+  dropout_attn: 0.20
+  dropout_ffn: 0.30
+  dropout_head: 0.35
+  dropout_mscn: 0.40
+  n_fourier_freqs: 12
+  n_modality_tokens: 16
+  n_fusion_latents: 16
+  n_fusion_layers: 2
+  modality_dropout_video: 0.20
+  modality_dropout_physio: 0.15
+  norm_groups: 8
+  dispersion_dim: 6              # unlabeled per-subject dispersion context for dynamic gating
+
+loss:
+  ordinal_weights: [1.5, 1.25, 1.0, 1.0]
+  ordinal_weight: 1.0
+  ce_weight: 0.5
+  rank_weight: 0.5
+  rank_margin: 0.5
+  aux_weight: 0.25
+  label_smoothing: 0.05          # matched across ordinal BCE and CE
+
+train:
+  seed: 0
+  split_seed_base: 1000
+  lr_max: 2.0e-4
+  lr_min: 1.0e-6
+  weight_decay: 0.08
+  warmup_epochs: 3
+  epochs: 50
+  grad_clip: 1.0
+  patience: 10
+  val_subjects: 8
+  top_k_avg: 3
+  early_stop_metric: val_loss
+  amp: true
+  subjects_per_batch: 8
+  windows_per_subject_batch: 8
+  batch_size_eval: 64
+  augment:
+    time_shift_s: 0.25
+    physio_noise_frac: 0.03
+    physio_scale_low: 0.9
+    physio_scale_high: 1.1
+    video_noise_std: 0.03
+    video_mask_frac: 0.10
+
+tabular:
+  pca_components: 48             # fold-local PCA on AffectNet embeddings
+  ridge_alphas: [500.0, 2000.0, 8000.0]
+  lgb_n_estimators: 360
+  lgb_lr: 0.03
+  lgb_num_leaves: 15
+  lgb_min_child_samples: 35
+  lgb_colsample: 0.15
+  xgb_n_estimators: 360
+  xgb_lr: 0.03
+  xgb_max_depth: 4
+
+calibration:
+  enabled: true
+  max_bias: 1.0
+  n_grid: 21
+
+eval:
+  n_bootstrap: 1000
+  ci: 0.95
